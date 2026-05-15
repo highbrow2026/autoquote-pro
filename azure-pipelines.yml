@@ -1,0 +1,130 @@
+# =========================================================
+#  azure-pipelines.yml
+#  AutoQuote Pro – Azure DevOps CI/CD Pipeline
+#  Deploys to Azure Static Web Apps (Free tier)
+#  No build step required – pure static HTML/CSS/JS
+# =========================================================
+
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  # ── Set these in Azure DevOps → Pipelines → Library ──
+  # AZURE_STATIC_WEB_APPS_API_TOKEN : your SWA deployment token
+  # (Get it from Azure Portal → Static Web App → Manage deployment token)
+  appLocation: '/'          # Root of the repo = app source
+  outputLocation: '.'       # No build output folder (static files at root)
+  apiLocation: ''           # No API / Azure Functions
+
+stages:
+
+# ══════════════════════════════════════════════════════════
+#  STAGE 1 — Validate
+# ══════════════════════════════════════════════════════════
+- stage: Validate
+  displayName: '🔍 Validate'
+  jobs:
+  - job: Lint
+    displayName: 'Check files'
+    steps:
+    - checkout: self
+
+    - script: |
+        echo "=== Checking required files ==="
+        for f in index.html css/style.css js/api.js js/app.js; do
+          if [ -f "$f" ]; then
+            echo "  ✅ $f found"
+          else
+            echo "  ❌ $f MISSING"
+            exit 1
+          fi
+        done
+        echo "=== File check passed ==="
+      displayName: 'Verify required files'
+
+    - script: |
+        echo "=== File sizes ==="
+        find . -name "*.html" -o -name "*.css" -o -name "*.js" | \
+          grep -v node_modules | \
+          xargs ls -lh 2>/dev/null || true
+      displayName: 'List asset sizes'
+
+    - script: |
+        echo "=== Checking for hardcoded API keys (security scan) ==="
+        # Fail if any file contains a hardcoded Anthropic API key pattern
+        if grep -r "sk-ant-api" . --include="*.js" --include="*.html" --include="*.json" \
+              --exclude-dir=node_modules --exclude-dir=.git 2>/dev/null; then
+          echo "❌ SECURITY: Hardcoded API key found! Remove it before deploying."
+          exit 1
+        else
+          echo "✅ No hardcoded API keys found"
+        fi
+      displayName: 'Security: scan for hardcoded secrets'
+
+# ══════════════════════════════════════════════════════════
+#  STAGE 2 — Deploy to Staging (PR preview)
+# ══════════════════════════════════════════════════════════
+- stage: DeployStaging
+  displayName: '🚀 Deploy Staging'
+  dependsOn: Validate
+  condition: and(succeeded(), eq(variables['Build.Reason'], 'PullRequest'))
+  jobs:
+  - job: DeployPR
+    displayName: 'Deploy PR preview'
+    steps:
+    - checkout: self
+
+    - task: AzureStaticWebApp@0
+      displayName: 'Deploy to Azure SWA (PR preview)'
+      inputs:
+        azure_static_web_apps_api_token: $(AZURE_STATIC_WEB_APPS_API_TOKEN)
+        repo_token: $(System.AccessToken)
+        action: 'upload'
+        app_location: $(appLocation)
+        output_location: $(outputLocation)
+        api_location: $(apiLocation)
+
+# ══════════════════════════════════════════════════════════
+#  STAGE 3 — Deploy to Production (main branch)
+# ══════════════════════════════════════════════════════════
+- stage: DeployProduction
+  displayName: '✅ Deploy Production'
+  dependsOn: Validate
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+  jobs:
+  - deployment: DeployMain
+    displayName: 'Deploy to Production SWA'
+    environment: 'Production'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - checkout: self
+
+          - task: AzureStaticWebApp@0
+            displayName: 'Deploy to Azure Static Web Apps'
+            inputs:
+              azure_static_web_apps_api_token: $(AZURE_STATIC_WEB_APPS_API_TOKEN)
+              action: 'upload'
+              app_location: $(appLocation)
+              output_location: $(outputLocation)
+              api_location: $(apiLocation)
+
+          - script: |
+              echo "==================================================="
+              echo "  ✅ AutoQuote Pro deployed successfully!"
+              echo "  🌐 Check your Azure Static Web App URL"
+              echo "  📋 Training platform is live"
+              echo "==================================================="
+            displayName: 'Deployment summary'

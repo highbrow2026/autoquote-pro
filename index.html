@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AutoQuote Pro – Insurance Training Platform</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════
+     LOGIN SCREEN
+═══════════════════════════════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <i class="ti ti-shield-half-filled"></i>
+      <span>AutoQuote Pro</span>
+    </div>
+    <p class="login-sub">Auto Insurance Training Platform · Sign in to continue</p>
+    <h2>Sign in to your account</h2>
+    <div class="login-err" id="login-err" style="display:none">Invalid username or password.</div>
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <div class="input-group">
+        <input type="text" id="login-user" placeholder="Enter username" autocomplete="username">
+        <i class="ti ti-user input-icon"></i>
+      </div>
+    </div>
+    <div class="form-group" style="margin-bottom:18px">
+      <label class="form-label">Password</label>
+      <div class="input-group">
+        <input type="password" id="login-pass" placeholder="Enter password" autocomplete="current-password">
+        <i class="ti ti-lock input-icon"></i>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" id="login-btn" onclick="doLogin()">
+      <i class="ti ti-login"></i> Sign In
+    </button>
+
+    <div class="demo-users">
+      <p>Demo accounts — click to fill</p>
+      <div class="demo-row" onclick="fillDemo('john.broker','broker123')">
+        <div>
+          <div class="demo-cred">john.broker / broker123</div>
+          <div style="font-size:11px;color:var(--text-sec)">John Smith · Smith Insurance</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="demo-role role-courtier">Courtier</span>
+          <span class="demo-fill">↗ fill</span>
+        </div>
+      </div>
+      <div class="demo-row" onclick="fillDemo('sarah.agent','broker123')">
+        <div>
+          <div class="demo-cred">sarah.agent / broker123</div>
+          <div style="font-size:11px;color:var(--text-sec)">Sarah Johnson · Johnson & Co</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="demo-role role-courtier">Courtier</span>
+          <span class="demo-fill">↗ fill</span>
+        </div>
+      </div>
+      <div class="demo-row" onclick="fillDemo('admin','office123')">
+        <div>
+          <div class="demo-cred">admin / office123</div>
+          <div style="font-size:11px;color:var(--text-sec)">Admin · Back Office</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="demo-role role-backoffice">Back Office</span>
+          <span class="demo-fill">↗ fill</span>
+        </div>
+      </div>
+      <div class="demo-row" onclick="fillDemo('reviewer','office123')">
+        <div>
+          <div class="demo-cred">reviewer / office123</div>
+          <div style="font-size:11px;color:var(--text-sec)">Marie Dupont · Underwriting</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="demo-role role-backoffice">Back Office</span>
+          <span class="demo-fill">↗ fill</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p style="color:rgba(255,255,255,.5);font-size:11px;margin-top:18px">FOR TRAINING PURPOSES ONLY · No real data</p>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     MAIN APP
+═══════════════════════════════════════════════════════ -->
+<div id="main-app" style="display:none">
+
+<!-- NAVBAR -->
+<nav id="navbar">
+  <div class="nav-brand">
+    <i class="ti ti-shield-half-filled"></i>
+    AutoQuote Pro
+    <span style="font-size:10px;font-weight:400;background:#fef9c3;color:#713f12;padding:2px 7px;border-radius:10px;margin-left:4px">TRAINING</span>
+  </div>
+
+  <!-- Courtier nav -->
+  <div class="nav-links" id="nav-courtier" style="display:none">
+    <button class="nav-link" data-page="wizard"><i class="ti ti-file-plus"></i> <span>New Quote</span></button>
+    <button class="nav-link" data-page="my-quotes"><i class="ti ti-files"></i> <span>My Quotes</span></button>
+    <button class="nav-link" data-page="about"><i class="ti ti-info-circle"></i> <span>About</span></button>
+  </div>
+
+  <!-- Back Office nav -->
+  <div class="nav-links" id="nav-backoffice" style="display:none">
+    <button class="nav-link bo-link" data-page="bo-dashboard"><i class="ti ti-layout-dashboard"></i> <span>Dashboard</span></button>
+    <button class="nav-link bo-link" data-page="bo-quotes"><i class="ti ti-inbox"></i> <span>All Quotes</span></button>
+    <button class="nav-link bo-link" data-page="about"><i class="ti ti-info-circle"></i> <span>About</span></button>
+  </div>
+
+  <div class="nav-user">
+    <div class="user-avatar" id="nav-avatar"></div>
+    <div>
+      <div class="user-name" id="nav-name"></div>
+      <span class="user-role-badge" id="nav-role-badge"></span>
+    </div>
+    <button class="btn-logout" id="logout-btn"><i class="ti ti-logout" style="font-size:13px"></i> Logout</button>
+  </div>
+</nav>
+
+<div id="view">
+
+  <!-- ══ COURTIER: NEW QUOTE WIZARD ══ -->
+  <div id="page-wizard" class="page">
+    <div class="wizard-wrap">
+      <div class="wizard-header">
+        <h1><i class="ti ti-car"></i> New Quote</h1>
+        <p>Training platform powered by NHTSA vehicle data. All data is fictitious.</p>
+        <div class="step-track" id="wiz-step-track"></div>
+      </div>
+      <div class="wizard-body">
+        <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
+        <div class="q-label" id="wiz-q-label"></div>
+        <h2 class="q-text" id="wiz-q-text"></h2>
+        <p class="q-sub" id="wiz-q-sub" style="display:none"></p>
+        <div id="wiz-q-body" class="fade-up"></div>
+        <div class="nav-row">
+          <button class="btn btn-ghost" id="wiz-back" style="display:none"><i class="ti ti-arrow-left"></i> Back</button>
+          <span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ COURTIER: MY QUOTES ══ -->
+  <div id="page-my-quotes" class="page">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+      <div>
+        <h1 style="font-size:19px;font-weight:700">My Quotes</h1>
+        <p style="font-size:13px;color:var(--text-sec);margin-top:2px">Quotes submitted by you · Status updated by Back Office</p>
+      </div>
+      <button class="btn btn-primary" onclick="Router.go('wizard')"><i class="ti ti-plus"></i> New Quote</button>
+    </div>
+    <div class="stat-grid" id="my-stats"></div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Quote ID</th><th>Client</th><th>Vehicle</th><th>Selected Plan</th><th>Agent Price</th><th>BO Adjusted</th><th>Status</th><th>Date</th><th></th></tr>
+          </thead>
+          <tbody id="my-quotes-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ BACK OFFICE: DASHBOARD ══ -->
+  <div id="page-bo-dashboard" class="page">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+      <div>
+        <h1 style="font-size:19px;font-weight:700">Back Office Dashboard</h1>
+        <p style="font-size:13px;color:var(--text-sec);margin-top:2px">Overview of all courtier activity</p>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary btn-sm" id="bo-export-btn"><i class="ti ti-file-spreadsheet"></i> Export CSV</button>
+        <button class="btn btn-danger-soft btn-sm" id="bo-clear-btn"><i class="ti ti-trash"></i> Clear All</button>
+      </div>
+    </div>
+    <div class="stat-grid" id="bo-stats"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+      <div class="card">
+        <div class="card-title"><i class="ti ti-clock"></i> Pending Review</div>
+        <div id="bo-pending-list"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><i class="ti ti-users"></i> By Courtier</div>
+        <div id="bo-by-courtier"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ BACK OFFICE: ALL QUOTES ══ -->
+  <div id="page-bo-quotes" class="page">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+      <div>
+        <h1 style="font-size:19px;font-weight:700">All Quotes</h1>
+        <p style="font-size:13px;color:var(--text-sec);margin-top:2px">Review, adjust prices, approve or reject</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <select id="bo-filter" style="font-size:13px;padding:6px 10px;width:auto">
+          <option value="all">All statuses</option>
+          <option value="pending_review">⚠ Under Review</option>
+          <option value="approved">✅ Approved</option>
+          <option value="rejected">❌ Rejected</option>
+        </select>
+      </div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Quote ID</th><th>Agent</th><th>Client</th><th>Vehicle</th><th>Risk</th><th>Selected Plan</th><th>BO Adjusted</th><th>Status</th><th>Date</th><th>Action</th></tr>
+          </thead>
+          <tbody id="bo-quotes-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ ABOUT ══ -->
+  <div id="page-about" class="page">
+    <h1 style="font-size:19px;font-weight:700;margin-bottom:18px">About AutoQuote Pro</h1>
+    <div class="card" style="margin-bottom:14px">
+      <div style="display:flex;gap:14px;align-items:center;margin-bottom:14px">
+        <div style="width:50px;height:50px;background:var(--blue-light);border-radius:var(--radius-lg);display:flex;align-items:center;justify-content:center">
+          <i class="ti ti-shield-half-filled" style="font-size:26px;color:var(--blue)"></i>
+        </div>
+        <div>
+          <h2 style="font-size:16px;font-weight:700">AutoQuote Pro v2.0</h2>
+          <p style="font-size:13px;color:var(--text-sec)">Two-role training platform: Courtier + Back Office</p>
+        </div>
+        <span style="margin-left:auto;padding:4px 12px;background:#fef9c3;color:#713f12;border-radius:20px;font-size:12px;font-weight:700">TRAINING ONLY</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">
+        <div style="padding:14px;background:var(--blue-light);border-radius:var(--radius)">
+          <div style="font-size:13px;font-weight:700;color:var(--blue);margin-bottom:6px"><i class="ti ti-briefcase"></i> Courtier Role</div>
+          <ul style="font-size:13px;color:var(--text-sec);padding-left:16px;line-height:2">
+            <li>Fill quote wizard for clients</li>
+            <li>Submit quotes for back office review</li>
+            <li>Track status of submitted quotes</li>
+            <li>Download PDF when approved</li>
+          </ul>
+        </div>
+        <div style="padding:14px;background:#f5f3ff;border-radius:var(--radius)">
+          <div style="font-size:13px;font-weight:700;color:var(--purple);margin-bottom:6px"><i class="ti ti-building"></i> Back Office Role</div>
+          <ul style="font-size:13px;color:var(--text-sec);padding-left:16px;line-height:2">
+            <li>Review all submitted quotes</li>
+            <li>Override / adjust estimated prices</li>
+            <li>Approve, reject, or counter-offer</li>
+            <li>Add underwriting notes</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="border-left:4px solid var(--danger)">
+      <div class="card-title" style="color:var(--danger)"><i class="ti ti-alert-triangle"></i> Disclaimer</div>
+      <p style="font-size:14px;color:var(--text-sec);line-height:1.7">All quotes are simulated for training only. No real insurance policy is created. NHTSA vehicle data is real US government data. All prices are fictional.</p>
+    </div>
+  </div>
+
+</div><!-- /view -->
+</div><!-- /main-app -->
+
+<!-- ══════════════════════════════════════════════════
+     BACK OFFICE REVIEW MODAL
+═══════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="review-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2><i class="ti ti-clipboard-check" style="color:var(--purple)"></i> Review Quote <span id="modal-qid"></span></h2>
+      <button class="btn btn-ghost btn-sm" onclick="Modal.close()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+
+      <!-- Quote summary -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+        <div class="card" style="padding:12px 14px">
+          <div style="font-size:10px;text-transform:uppercase;color:var(--text-ter);margin-bottom:4px">Vehicle</div>
+          <div style="font-weight:700" id="modal-vehicle"></div>
+          <div style="font-size:12px;color:var(--text-sec)" id="modal-risk"></div>
+        </div>
+        <div class="card" style="padding:12px 14px">
+          <div style="font-size:10px;text-transform:uppercase;color:var(--text-ter);margin-bottom:4px">Client · Agent</div>
+          <div style="font-weight:700" id="modal-client"></div>
+          <div style="font-size:12px;color:var(--text-sec)" id="modal-courtier"></div>
+        </div>
+      </div>
+
+      <!-- Driver info -->
+      <div style="background:var(--bg-sec);border-radius:var(--radius);padding:12px;font-size:12px;color:var(--text-sec);margin-bottom:16px;display:grid;grid-template-columns:1fr 1fr;gap:6px" id="modal-driver-info"></div>
+
+      <!-- AI note -->
+      <div style="background:var(--blue-light);border:1px solid var(--blue-mid);border-radius:var(--radius);padding:10px 13px;font-size:12px;color:var(--blue);margin-bottom:16px" id="modal-ai-note"></div>
+
+      <!-- Plan selection -->
+      <div class="override-section">
+        <h3><i class="ti ti-list-check"></i> Plan Selection</h3>
+        <p style="font-size:12px;color:var(--text-sec);margin-bottom:12px">The agent's selected plan is pre-checked. You may switch to a different plan.</p>
+        <div id="modal-plan-selector"></div>
+      </div>
+
+      <!-- Single price override -->
+      <div id="modal-price-override" style="margin-bottom:16px"></div>
+
+      <!-- Decision -->
+      <div class="override-section">
+        <h3><i class="ti ti-gavel"></i> Decision</h3>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select id="modal-status">
+            <option value="pending_review">— Keep Under Review —</option>
+            <option value="approved">✅ Approve</option>
+            <option value="rejected">❌ Reject</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Note to Agent (optional)</label>
+          <textarea id="modal-note" rows="3" placeholder="Approval conditions, rejection reason, price justification…"></textarea>
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="Modal.close()">Cancel</button>
+      <button class="btn btn-secondary" id="modal-pdf-btn"><i class="ti ti-file-download"></i> Download PDF</button>
+      <button class="btn btn-purple" id="modal-save-btn"><i class="ti ti-device-floppy"></i> Save Decision</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-wrap"></div>
+
+<!-- ══ INLINE BOOTSTRAP — login works even if external JS fails ══ -->
+<script>
+var DEMO_USERS = [
+  {username:'john.broker', password:'broker123', role:'courtier',   name:'John Smith',  agency:'Smith Insurance',     avatar:'JS'},
+  {username:'sarah.agent', password:'broker123', role:'courtier',   name:'Sarah Johnson',agency:'Johnson & Co',       avatar:'SJ'},
+  {username:'admin',       password:'office123', role:'backoffice', name:'Admin User',  department:'Underwriting',    avatar:'AU'},
+  {username:'reviewer',    password:'office123', role:'backoffice', name:'Marie Dupont',department:'Risk Assessment',  avatar:'MD'}
+];
+
+window.fillDemo = function(u, p) {
+  document.getElementById('login-user').value = u;
+  document.getElementById('login-pass').value = p;
+};
+
+window.doLogin = function() {
+  var u = (document.getElementById('login-user').value || '').trim();
+  var p = (document.getElementById('login-pass').value || '');
+  var errEl = document.getElementById('login-err');
+  if (!u || !p) {
+    errEl.textContent = 'Please enter username and password.';
+    errEl.style.display = 'block'; return;
+  }
+  var user = null;
+  for (var i = 0; i < DEMO_USERS.length; i++) {
+    if (DEMO_USERS[i].username === u && DEMO_USERS[i].password === p) { user = DEMO_USERS[i]; break; }
+  }
+  if (!user) {
+    errEl.textContent = 'Invalid username or password.';
+    errEl.style.display = 'block'; return;
+  }
+  errEl.style.display = 'none';
+  try { sessionStorage.setItem('aq_session', JSON.stringify(user)); } catch(e) {}
+  /* Hand off to app.js showApp if it loaded, otherwise do minimal show */
+  if (typeof showApp === 'function') {
+    showApp(user);
+  } else {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('main-app').style.display = 'block';
+    document.getElementById('view').innerHTML =
+      '<div style="padding:40px;text-align:center;color:#dc2626">' +
+      '<h2>⚠ Script Error</h2>' +
+      '<p style="margin-top:12px">app.js failed to load. Open browser DevTools (F12) → Console to see the error.</p>' +
+      '</div>';
+  }
+};
+</script>
+
+<script src="js/api.js" onerror="console.error('FAILED to load js/api.js — check file path')"></script>
+<script src="js/app.js" onerror="console.error('FAILED to load js/app.js — check file path')"></script>
+</body>
+</html>

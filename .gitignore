@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+.npm/
+
+# Build outputs (none for this static app)
+dist/
+build/
+
+# Environment / secrets - NEVER commit API keys
+.env
+.env.local
+.env.*.local
+*.key
+secrets.json
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+
+# Azure
+.azure/
+*.publishsettings
+
+# Logs
+*.log
+npm-debug.log*
+
+# Temp
+tmp/
+temp/
+
+#api
+api/local.settings.json
